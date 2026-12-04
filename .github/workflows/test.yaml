@@ -1,111 +1,33 @@
 name: Test target-firebase
 
-permissions:
-  contents: read
-
 on:
   push:
     branches: [main]
-    paths:
-    - .github/workflows/test.yaml
-    - target_firebase/**
-    - tests/**
-    - pyproject.toml
   pull_request:
-    branches: [main]
-    paths:
-    - .github/workflows/test.yaml
-    - target_firebase/**
-    - tests/**
-    - pyproject.toml
+  merge_group:
   workflow_dispatch:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  FORCE_COLOR: 1
-  # renovate: datasource=pypi depName=prek
-  PREK_VERSION: 0.5.9
-  # renovate: datasource=pypi depName=tox
-  TOX_VERSION: 4.67.5
-  # renovate: datasource=pypi depName=tox-uv
-  TOX_UV_VERSION: 1.37.3
-  # renovate: datasource=pypi depName=uv
-  UV_VERSION: 0.13.6
+permissions: {}
 
 jobs:
-  build-package:
-    name: Build & verify package
-    runs-on: ubuntu-26.04
-    outputs:
-      supported-python-versions: ${{ steps.baipp.outputs.supported_python_classifiers_json_array }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: hynek/build-and-inspect-python-package@67230f7b8410ae0052b39c1efc89d89fff43ff10 # v3.0.2
-        id: baipp
-
-  tests:
-    name: Test
-    runs-on: ubuntu-26.04
-    needs: build-package
-    strategy:
-      max-parallel: 2
-      matrix:
-        python-version: ${{ fromJson(needs.build-package.outputs.supported-python-versions) }}
-
-    steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      with:
-        persist-credentials: false
-    - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-      with:
-        python-version: ${{ matrix.python-version }}
-        version: ${{ env.UV_VERSION }}
-    - name: Run
-      env:
-        TARGET_FIREBASE_CREDENTIAL: ${{ secrets.TARGET_FIREBASE_CREDENTIAL }}
-        MATRIX_PYTHON_VERSION: ${{ matrix.python-version }}
-      run: >
-        uvx
-        --with tox-uv=="${TOX_UV_VERSION}"
-        --with tox=="${TOX_VERSION}"
-        tox -e "${MATRIX_PYTHON_VERSION}"
-
-  static:
-    name: Static Analysis
-    runs-on: ubuntu-26.04
-    steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      with:
-        persist-credentials: false
-    - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-      with:
-        version: ${{ env.UV_VERSION }}
-    - name: Install tools
-      run: >
-        uv tool install
-        --managed-python
-        --with tox-uv=="${TOX_UV_VERSION}"
-        --with tox=="${TOX_VERSION}"
-        tox
-    - name: Static Analysis
-      run: tox -m check
-
-  pre-commit:
-    name: pre-commit hooks
-    runs-on: ubuntu-26.04
-    steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      with:
-        persist-credentials: false
-    - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-      with:
-        version: ${{ env.UV_VERSION }}
-    - run: >
-        uvx
-        --with prek=="${PREK_VERSION}"
-        prek run --show-diff-on-failure --all-files
+  ci:
+    uses: reservoir-data/actions/.github/workflows/test-python.yml@v0.0.1a2
+    permissions:
+      contents: read
+      pull-requests: read
+    with:
+      pre-commit: true
+      lint-args: -m check
+      runtime-paths: |
+        target_firebase/**
+        tests/**
+        pyproject.toml
+        uv.lock
+        .github/workflows/**
+    secrets:
+      test-env: |
+        TARGET_FIREBASE_CREDENTIAL=${{ secrets.TARGET_FIREBASE_CREDENTIAL }}
