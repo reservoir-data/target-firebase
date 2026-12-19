@@ -106,16 +106,20 @@ class TargetFirebase(Target):
         """
         super().__init__(*args, **kwargs)
         if credential := self.config.get("credential"):
-            cred = credentials.Certificate(credential)  # type: ignore[no-untyped-call]
+            cred = credentials.Certificate(credential)  # mypy: ignore[no-untyped-call]
         elif credential_file := self.config.get("credential_file"):
-            cred = credentials.Certificate(credential_file)  # type: ignore[no-untyped-call]
+            cred = credentials.Certificate(credential_file)  # mypy: ignore[no-untyped-call]
         else:
-            cred = credentials.ApplicationDefault()  # type: ignore[assignment,no-untyped-call]
+            cred = credentials.ApplicationDefault()  # mypy: ignore[assignment,no-untyped-call]
 
         try:
-            app = firebase_admin.get_app(name=self.config["firebase_app"])  # type: ignore[no-untyped-call]
+            app = firebase_admin.get_app(
+                name=self.config["firebase_app"]
+            )  # mypy: ignore[no-untyped-call]
         except ValueError:
-            app = firebase_admin.initialize_app(credential=cred, name=self.config["firebase_app"])  # type: ignore[no-untyped-call]
+            app = firebase_admin.initialize_app(
+                credential=cred, name=self.config["firebase_app"]
+            )  # mypy: ignore[no-untyped-call]
 
         self.db = firestore.client(app=app, database_id=self.config.get("database_id"))
 

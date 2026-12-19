@@ -23,5 +23,5 @@ StandardTargetTests = get_target_test_class(
 )
 
 
-class TestTargetFirebase(StandardTargetTests):  # type: ignore[misc, valid-type]  # ty:ignore[unsupported-base]
+class TestTargetFirebase(StandardTargetTests):  # mypy: ignore[misc, valid-type]  # ty:ignore[unsupported-base]
     """Standard Target Tests."""
